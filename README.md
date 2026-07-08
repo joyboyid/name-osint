@@ -12,6 +12,8 @@ Tool OSINT berbasis CLI (Golang) untuk mencari jejak digital seseorang di intern
 - **KPK Lookup** — LHKPN + putusan MA + berita kasus
 - **Statistik KPK** — data agregat penindakan, LHKPN, gratifikasi
 - **Putusan MA** — vonis & nomor perkara Mahkamah Agung
+- **SearXNG** — meta-search tanpa API key (backup Serper)
+- **Maigret** — username enumeration di 3000+ platform
 - **Google Custom Search** — opsional
 - Scoring relevansi otomatis
 - Output terminal table & JSON
@@ -80,6 +82,10 @@ Aktifkan di `config.yaml` (`sources.google.enabled: true`) lalu set `GOOGLE_API_
 
 # Putusan Mahkamah Agung
 ./osint putusan "Setya Novanto"
+
+# Username enumeration (Maigret)
+./osint username torvalds
+./osint username handle123 --top-sites 50 --format json
 ```
 
 Lihat [howtouse.txt](howtouse.txt) atau [howto.txt](howto.txt) untuk panduan lengkap.
@@ -95,7 +101,13 @@ Lihat [howtouse.txt](howtouse.txt) atau [howto.txt](howto.txt) untuk panduan len
 | KPK | Tidak perlu | LHKPN + putusan MA + berita kpk.go.id |
 | Putusan MA | Serper (fallback) | Vonis & nomor perkara MA |
 | Statistik KPK | Tidak perlu | Dashboard agregat kpk.go.id |
+| SearXNG | Tidak perlu* | Meta-search (set `SEARXNG_INSTANCE` untuk instance sendiri) |
+| Maigret | Tidak perlu** | Username di 3000+ situs (`pipx install maigret`) |
 | Google CSE | `GOOGLE_API_KEY` + `GOOGLE_CX` | Alternatif Serper |
+
+\* SearXNG: instance publik sering rate-limit — disarankan self-host atau set `SEARXNG_INSTANCE`.
+
+\** Maigret: butuh binary `maigret` di PATH (`pipx install maigret`).
 
 > **Catatan KPK:** [DAFTAR-API-LOKAL-INDONESIA](https://github.com/farizdotid/DAFTAR-API-LOKAL-INDONESIA) tidak memiliki API KPK resmi (hanya [issue #29](https://github.com/farizdotid/DAFTAR-API-LOKAL-INDONESIA/issues/29) yang ditutup). Tool memakai sumber resmi: e-LHKPN via Kawalharta + pencarian berita kpk.go.id.
 
@@ -124,10 +136,10 @@ osint/
 
 - [x] Fase 1: CLI + Serper/Google + table output
 - [x] Fase 2: RSS + DuckDuckGo + LHKPN/KPK + Putusan MA + Statistik KPK
-- [ ] Fase 3: SearXNG + Maigret integration
+- [x] Fase 3: SearXNG + Maigret (username enumeration)
 - [ ] Fase 4: CSV export + Hunter.io enrichment
 
-**Status saat ini: Fase 2 selesai** — berikutnya Fase 3.
+**Status saat ini: Fase 3 selesai** — berikutnya Fase 4.
 
 ## Disclaimer
 

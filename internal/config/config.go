@@ -22,6 +22,8 @@ type SourcesConfig struct {
 	LHKPN      LHKPNConfig      `mapstructure:"lhkpn"`
 	KPK        KPKConfig        `mapstructure:"kpk"`
 	PutusanMA  PutusanMAConfig  `mapstructure:"putusan_ma"`
+	SearXNG    SearXNGConfig    `mapstructure:"searxng"`
+	Maigret    MaigretConfig    `mapstructure:"maigret"`
 }
 
 type GoogleConfig struct {
@@ -74,6 +76,21 @@ type PutusanMAConfig struct {
 	MaxResults int  `mapstructure:"max_results"`
 }
 
+type SearXNGConfig struct {
+	Enabled    bool     `mapstructure:"enabled"`
+	Instance   string   `mapstructure:"instance"`
+	Instances  []string `mapstructure:"instances"`
+	MaxResults int      `mapstructure:"max_results"`
+}
+
+type MaigretConfig struct {
+	Enabled    bool   `mapstructure:"enabled"`
+	Path       string `mapstructure:"path"`
+	TopSites   int    `mapstructure:"top_sites"`
+	Timeout    int    `mapstructure:"timeout"`
+	MaxResults int    `mapstructure:"max_results"`
+}
+
 type SearchConfig struct {
 	Timeout        time.Duration `mapstructure:"timeout"`
 	MinScore       float64       `mapstructure:"min_score"`
@@ -105,7 +122,13 @@ func Load() (*Config, error) {
 	viper.SetDefault("sources.kpk.statistik", false)
 	viper.SetDefault("sources.putusan_ma.enabled", true)
 	viper.SetDefault("sources.putusan_ma.max_results", 10)
-	viper.SetDefault("search.timeout", "45s")
+	viper.SetDefault("sources.searxng.enabled", true)
+	viper.SetDefault("sources.searxng.max_results", 10)
+	viper.SetDefault("sources.maigret.enabled", true)
+	viper.SetDefault("sources.maigret.top_sites", 100)
+	viper.SetDefault("sources.maigret.timeout", 10)
+	viper.SetDefault("sources.maigret.max_results", 50)
+	viper.SetDefault("search.timeout", "60s")
 	viper.SetDefault("search.min_score", 0.3)
 	viper.SetDefault("search.default_country", "Indonesia")
 
@@ -115,6 +138,8 @@ func Load() (*Config, error) {
 	viper.BindEnv("sources.google.cx", "GOOGLE_CX")
 	viper.BindEnv("sources.serper.api_key", "SERPER_API_KEY")
 	viper.BindEnv("sources.lhkpn.recaptcha_token", "LHKPN_RECAPTCHA_TOKEN")
+	viper.BindEnv("sources.searxng.instance", "SEARXNG_INSTANCE")
+	viper.BindEnv("sources.maigret.path", "MAIGRET_PATH")
 
 	if err := viper.ReadInConfig(); err != nil {
 		if _, ok := err.(viper.ConfigFileNotFoundError); !ok {
@@ -171,6 +196,18 @@ func Load() (*Config, error) {
 	}
 	if cfg.Sources.PutusanMA.MaxResults == 0 {
 		cfg.Sources.PutusanMA.MaxResults = 10
+	}
+	if cfg.Sources.SearXNG.MaxResults == 0 {
+		cfg.Sources.SearXNG.MaxResults = 10
+	}
+	if cfg.Sources.Maigret.TopSites == 0 {
+		cfg.Sources.Maigret.TopSites = 100
+	}
+	if cfg.Sources.Maigret.Timeout == 0 {
+		cfg.Sources.Maigret.Timeout = 10
+	}
+	if cfg.Sources.Maigret.MaxResults == 0 {
+		cfg.Sources.Maigret.MaxResults = 50
 	}
 
 	return &cfg, nil
@@ -235,6 +272,12 @@ func (c *Config) HasAvailableSource() bool {
 		return true
 	}
 	if c.Sources.PutusanMA.Enabled {
+		return true
+	}
+	if c.Sources.SearXNG.Enabled {
+		return true
+	}
+	if c.Sources.Maigret.Enabled {
 		return true
 	}
 	return false

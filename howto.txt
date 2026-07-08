@@ -3,13 +3,20 @@ Panduan lengkap OSINT tool — lihat howtouse.txt
 File utama: howtouse.txt (panduan detail)
 
 Ringkasan cepat:
-  ./osint search "Nama"              # pencarian umum
+  ./osint search "Nama"              # pencarian umum (+ SearXNG)
+  ./osint username "handle"          # akun di 3000+ platform (Maigret)
   ./osint kpk "Nama"                 # LHKPN + putusan MA + berita KPK
   ./osint lhkpn "Nama"               # harta pejabat saja
   ./osint putusan "Nama"             # putusan Mahkamah Agung
   ./osint kpk-stats                  # statistik agregat KPK
   ./osint sources                    # cek sumber aktif
 
-Status fase: Fase 2 selesai. Berikutnya Fase 3 (SearXNG + Maigret).
+Setup Maigret:
+  pipx install maigret
 
-Detail lengkap, troubleshooting, dan workflow ada di howtouse.txt
+Setup SearXNG (opsional, disarankan self-host):
+  SEARXNG_INSTANCE=https://your-searxng.instance
+
+Status fase: Fase 3 selesai. Berikutnya Fase 4 (CSV + Hunter.io).
+
+Detail lengkap ada di howtouse.txt

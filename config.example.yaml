@@ -36,7 +36,20 @@ sources:
     enabled: true
     max_results: 10
 
+  searxng:
+    enabled: true
+    instance: ""           # atau set via env SEARXNG_INSTANCE
+    instances: []          # fallback instances (opsional)
+    max_results: 10
+
+  maigret:
+    enabled: true
+    path: ""               # auto-detect, atau set MAIGRET_PATH
+    top_sites: 100         # jumlah situs top yang di-scan
+    timeout: 10            # detik per situs
+    max_results: 50
+
 search:
-  timeout: 45s
+  timeout: 60s
   min_score: 0.3
   default_country: Indonesia

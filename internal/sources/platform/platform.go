@@ -19,6 +19,13 @@ func Detect(link string) string {
 		"tempo.co":      "news",
 		"cnbcindonesia": "news",
 		"antaranews":    "news",
+		"reddit.com":    "reddit",
+		"t.me":          "telegram",
+		"telegram":      "telegram",
+		"pinterest.com": "social",
+		"flickr.com":    "photo",
+		"wordpress.com": "blog",
+		"wikipedia.org": "wiki",
 	}
 	for domain, p := range platforms {
 		if strings.Contains(link, domain) {

@@ -64,9 +64,13 @@ Terakhir diperbarui: Juli 2026
   | KPK           | Tidak perlu*         | LHKPN + putusan MA + berita KPK |
   | Putusan MA    | Serper (fallback)    | Vonis & nomor perkara MA        |
   | Statistik KPK | Tidak perlu          | Dashboard agregat kpk.go.id     |
+  | SearXNG       | Tidak perlu*         | Meta-search (backup Serper)       |
+  | Maigret       | Tidak perlu**        | Username di 3000+ platform      |
   | Google CSE    | GOOGLE_API_KEY + CX  | Alternatif Serper               |
 
   * KPK berita & putusan MA lebih baik dengan Serper API key.
+  * SearXNG: set SEARXNG_INSTANCE untuk instance sendiri.
+  ** Maigret: pipx install maigret
 
   Catatan KPK:
     API KPK TIDAK ada di DAFTAR-API-LOKAL-INDONESIA (farizdotid).
@@ -139,7 +143,18 @@ Terakhir diperbarui: Juli 2026
      Output: judul, nomor perkara, pengadilan, ringkasan, link.
      Sumber: putusan3.mahkamahagung.go.id (Serper fallback).
 
-  G. VALIDASI KONFIGURASI (config validate)
+  G. USERNAME LOOKUP (username / maigret)
+
+     Cari username di 3000+ platform:
+
+     ./osint username torvalds
+     ./osint username budisantoso --top-sites 50
+     ./osint username handle123 --timeout 5 --format json
+
+     Persyaratan: pipx install maigret
+     Output: GitHub, Twitter, forum, dll. yang pakai username sama.
+
+  H. VALIDASI KONFIGURASI (config validate)
 
      ./osint config validate
 
@@ -152,7 +167,10 @@ Terakhir diperbarui: Juli 2026
   --country   Filter negara         Default: Indonesia
   --format    Output format         table (default) atau json
 
-  Berlaku untuk: search, lhkpn, kpk, kpk-stats, putusan
+  --top-sites Jumlah situs Maigret    Contoh: --top-sites 50
+  --timeout   Timeout Maigret (detik) Contoh: --timeout 5
+
+  Berlaku untuk: search, lhkpn, kpk, kpk-stats, putusan, username
 
 
 6. MEMBACA HASIL
@@ -180,6 +198,9 @@ Terakhir diperbarui: Juli 2026
   D. Statistik KPK:
     Angka agregat + link ke dashboard statistik KPK per kategori.
 
+  E. Username (Maigret):
+    Site, URL profil, nama tampilan, tags, detail (followers, lokasi).
+
 
 7. TIPS PENGGUNAAN
 --------------------------------------------------------------------------------
@@ -197,8 +218,14 @@ Terakhir diperbarui: Juli 2026
     - Putusan detail: ./osint putusan "Nama"
     - Jejak media: ./osint search "Nama" --city Jakarta
 
+  Investigasi username / akun sosial:
+    - ./osint username "nickname"
+    - Kurangi situs untuk lebih cepat: --top-sites 30
+    - Kombinasi: search nama + username nickname
+
   JSON export:
     ./osint kpk "Nama" --format json > hasil-kpk.json
+    ./osint username "handle" --format json > akun.json
 
 
 8. TROUBLESHOOTING
@@ -221,6 +248,18 @@ Terakhir diperbarui: Juli 2026
 
   KPK berita lambat:
     -> Normal jika fallback DuckDuckGo; set Serper untuk lebih cepat
+
+  SearXNG tidak menghasilkan hasil:
+    -> Instance publik sering rate-limit
+    -> Set SEARXNG_INSTANCE di .env ke instance sendiri (Docker)
+
+  Maigret tidak ditemukan:
+    -> Install: pipx install maigret
+    -> Atau set MAIGRET_PATH di .env
+
+  Maigret lambat:
+    -> Kurangi --top-sites (mis. 30)
+    -> Naikkan --timeout jika banyak situs timeout
 
   RSS tidak menghasilkan hasil:
     -> Normal jika nama tidak muncul di berita terbaru
@@ -254,6 +293,9 @@ Terakhir diperbarui: Juli 2026
   # Lihat statistik KPK secara umum
   ./osint kpk-stats
 
+  # Cari akun sosial dari username
+  ./osint username budisantoso --top-sites 50
+
 
 10. ROADMAP & STATUS FASE
 --------------------------------------------------------------------------------
@@ -272,15 +314,15 @@ Terakhir diperbarui: Juli 2026
     - Statistik KPK (kpk-stats)
     - Putusan Mahkamah Agung (putusan MA)
 
-  [BELUM] Fase 3 — Pencarian mendalam
-    - SearXNG integration
-    - Maigret (username enumeration)
+  [SELESAI] Fase 3 — Pencarian mendalam
+    - SearXNG meta-search (terintegrasi di osint search)
+    - Maigret username enumeration (osint username)
 
   [BELUM] Fase 4 — Export & enrichment
     - Export CSV
     - Hunter.io (email enrichment)
 
-  => Saat ini: FASE 2 SELESAI (+ ekstensi KPK/MA)
-  => Berikutnya: Fase 3 (SearXNG + Maigret)
+  => Saat ini: FASE 3 SELESAI
+  => Berikutnya: Fase 4 (CSV export + Hunter.io)
 
 ================================================================================

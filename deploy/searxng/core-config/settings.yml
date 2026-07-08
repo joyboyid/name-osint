@@ -1,0 +1,15 @@
+# Override untuk instance lokal OSINT tool
+use_default_settings: true
+
+server:
+  secret_key: "b60d03e0284710f65757523f44c356b730d36a1023bedaf14e9bef0a04681d0a"
+  limiter: false
+  image_proxy: false
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  default_lang: "id-ID"
+  formats:
+    - html
+    - json

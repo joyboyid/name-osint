@@ -14,6 +14,7 @@ import (
 	"github.com/shiroe/osint/internal/sources/google"
 	"github.com/shiroe/osint/internal/sources/lhkpn"
 	"github.com/shiroe/osint/internal/sources/rss"
+	"github.com/shiroe/osint/internal/sources/searxng"
 	"github.com/shiroe/osint/internal/sources/serper"
 )
 
@@ -21,6 +22,7 @@ var softSources = map[string]bool{
 	"rss":        true,
 	"duckduckgo": true,
 	"lhkpn":      true,
+	"searxng":    true,
 }
 
 type Orchestrator struct {
@@ -43,6 +45,9 @@ func NewOrchestrator(cfg *config.Config) *Orchestrator {
 	}
 	if cfg.Sources.DuckDuckGo.Enabled {
 		srcs = append(srcs, duckduckgo.New(cfg.Sources.DuckDuckGo))
+	}
+	if cfg.Sources.SearXNG.Enabled {
+		srcs = append(srcs, searxng.New(cfg.Sources.SearXNG))
 	}
 	if cfg.Sources.LHKPN.Enabled {
 		srcs = append(srcs, lhkpn.New(cfg.Sources.LHKPN, cfg.Sources.Serper))

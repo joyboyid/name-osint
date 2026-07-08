@@ -9,6 +9,7 @@ import (
 	"github.com/shiroe/osint/internal/config"
 	"github.com/shiroe/osint/internal/search"
 	"github.com/shiroe/osint/internal/sources/kpk"
+	"github.com/shiroe/osint/internal/sources/maigret"
 	"github.com/shiroe/osint/internal/sources/putusanma"
 )
 
@@ -32,6 +33,7 @@ func runSources(cmd *cobra.Command, args []string) error {
 	infos := append(orch.Sources(),
 		kpk.New(cfg.Sources.KPK, cfg.Sources.LHKPN, cfg.Sources.PutusanMA, cfg.Sources.Serper).Info(),
 		putusanma.New(cfg.Sources.PutusanMA, cfg.Sources.Serper).Info(),
+		maigret.New(cfg.Sources.Maigret).Info(),
 	)
 
 	green := color.New(color.FgGreen).SprintFunc()

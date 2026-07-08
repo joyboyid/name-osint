@@ -1,0 +1,193 @@
+================================================================================
+                    OSINT PEOPLE SEARCH TOOL - PANDUAN PENGGUNAAN
+================================================================================
+
+1. INSTALASI
+--------------------------------------------------------------------------------
+
+  Persyaratan:
+    - Go 1.22 atau lebih baru
+    - Google Custom Search API Key
+    - Google Custom Search Engine ID (CX)
+
+  Langkah instalasi:
+
+    cd osint
+    go mod tidy
+    go build -o osint ./cmd/osint
+
+
+2. SETUP API KEYS
+--------------------------------------------------------------------------------
+
+  A. Dapatkan Google API Key & CX:
+
+     1. Buka https://console.cloud.google.com/
+     2. Buat project baru
+     3. Aktifkan "Custom Search API"
+     4. Buat API Key di menu Credentials
+     5. Buka https://programmablesearchengine.google.com/
+     6. Buat search engine baru, pilih "Search the entire web"
+     7. Salin Search Engine ID (CX)
+
+  B. Set konfigurasi (pilih salah satu):
+
+     Opsi 1 - Environment variable:
+       export GOOGLE_API_KEY="AIzaSy..."
+       export GOOGLE_CX="abc123..."
+
+     Opsi 2 - File .env:
+       cp .env.example .env
+       # Edit .env dan isi kedua nilai di atas
+
+     Opsi 3 - File config.yaml:
+       cp config.example.yaml config.yaml
+       # Edit bagian sources.google.api_key dan sources.google.cx
+
+  C. Validasi konfigurasi:
+
+     ./osint config validate
+
+     Output yang diharapkan:
+       ✓ Semua konfigurasi valid
+
+
+3. PERINTAH UTAMA
+--------------------------------------------------------------------------------
+
+  A. PENCARIAN (search)
+
+     Sintaks:
+       ./osint search "NAMA" [opsi]
+
+     Contoh dasar:
+       ./osint search "Budi Santoso"
+
+     Dengan filter kota:
+       ./osint search "Budi Santoso" --city Jakarta
+
+     Dengan filter perusahaan:
+       ./osint search "Budi Santoso" --company "PT Telkom"
+
+     Kombinasi filter:
+       ./osint search "Budi Santoso" --city Jakarta --company "PT ABC"
+
+     Filter negara (default: Indonesia):
+       ./osint search "John Smith" --country "United States"
+
+     Output JSON:
+       ./osint search "Budi Santoso" --format json
+
+  B. DAFTAR SUMBER (sources)
+
+     ./osint sources
+
+     Menampilkan sumber data yang tersedia dan status API key.
+
+  C. VALIDASI KONFIGURASI (config validate)
+
+     ./osint config validate
+
+     Mengecek apakah API keys sudah benar dan konfigurasi valid.
+
+
+4. OPSI/FLAGS
+--------------------------------------------------------------------------------
+
+  Perintah: search
+
+    --city      string    Filter berdasarkan kota
+                          Contoh: --city Jakarta
+
+    --company   string    Filter berdasarkan perusahaan
+                          Contoh: --company "PT Telkom"
+
+    --country   string    Filter berdasarkan negara
+                          Default: Indonesia
+                          Contoh: --country "Singapore"
+
+    --format    string    Format output: table (default) atau json
+                          Contoh: --format json
+
+
+5. MEMBACA HASIL
+--------------------------------------------------------------------------------
+
+  Output table menampilkan:
+
+    #       : Urutan berdasarkan skor relevansi
+    Judul   : Judul halaman/profil yang ditemukan
+    Platform: Jenis platform (linkedin, news, github, web, dll.)
+    Skor    : Skor relevansi 0.00 - 1.00
+    Sumber  : Sumber data (google, dll.)
+
+  Di bawah tabel:
+    - Total hasil dan waktu pencarian
+    - Peringatan "low confidence" jika ada hasil dengan skor rendah
+    - Daftar URL lengkap setiap hasil
+
+  Skor relevansi:
+    0.70 - 1.00  : Tinggi (nama cocok + filter cocok)
+    0.40 - 0.69  : Sedang (nama cocok, filter tidak cocok)
+    0.00 - 0.39  : Rendah (ditandai low confidence)
+
+
+6. TIPS PENGGUNAAN
+--------------------------------------------------------------------------------
+
+  - Gunakan filter --city dan --company untuk hasil lebih akurat
+  - Nama yang umum (misal "Budi Santoso") akan menghasilkan banyak hasil
+  - Google Custom Search gratis: 100 query per hari
+  - Gunakan --format json untuk integrasi dengan tool lain
+  - Jalankan "config validate" jika mendapat error API
+
+
+7. TROUBLESHOOTING
+--------------------------------------------------------------------------------
+
+  Error: "GOOGLE_API_KEY belum diset"
+    -> Set environment variable atau buat file .env/config.yaml
+
+  Error: "google API error: Daily Limit Exceeded"
+    -> Kuota 100 query/hari habis, tunggu reset atau upgrade plan
+
+  Error: "google API error: Invalid API key"
+    -> Periksa API key di Google Cloud Console
+
+  Error: "Tidak ada hasil ditemukan"
+    -> Coba tanpa filter, atau gunakan nama yang lebih spesifik
+    -> Pastikan CX search engine sudah di-set "Search the entire web"
+
+  Hasil terlalu banyak / tidak relevan:
+    -> Tambahkan --city dan --company
+    -> Perhatikan hasil dengan skor tinggi (> 0.70)
+
+
+8. BATASAN
+--------------------------------------------------------------------------------
+
+  - Hanya mencari data PUBLIK yang terindex di internet
+  - Tidak bisa akses data privat (DM, email pribadi, dll.)
+  - Akurasi bergantung pada keunikan nama
+  - Google CSE: maksimal 10 hasil per query
+  - Gratis: 100 request per hari
+
+
+9. CONTOH WORKFLOW
+--------------------------------------------------------------------------------
+
+  # Setup pertama kali
+  cp .env.example .env
+  nano .env                          # isi API keys
+  ./osint config validate            # pastikan valid
+
+  # Pencarian investigasi
+  ./osint search "Target Name" --city Jakarta --company "PT XYZ"
+
+  # Simpan hasil ke file
+  ./osint search "Target Name" --format json > hasil.json
+
+  # Cek status sumber
+  ./osint sources
+
+================================================================================

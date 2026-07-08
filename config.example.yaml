@@ -1,0 +1,11 @@
+sources:
+  google:
+    enabled: true
+    api_key: ""          # atau set via env GOOGLE_API_KEY
+    cx: ""               # atau set via env GOOGLE_CX
+    max_results: 10
+
+search:
+  timeout: 30s
+  min_score: 0.3
+  default_country: Indonesia

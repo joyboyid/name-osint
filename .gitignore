@@ -1,0 +1,29 @@
+# Binaries
+osint
+/bin/
+/dist/
+
+# Config & secrets
+config.yaml
+.env
+
+# Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+vendor/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Output
+*.csv
+hasil/

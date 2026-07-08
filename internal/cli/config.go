@@ -33,17 +33,26 @@ func runConfigValidate(cmd *cobra.Command, args []string) error {
 
 	green := color.New(color.FgGreen).SprintFunc()
 	red := color.New(color.FgRed).SprintFunc()
+	yellow := color.New(color.FgYellow).SprintFunc()
 
 	fmt.Println()
 	fmt.Println("Validasi konfigurasi:")
 	fmt.Println()
 
 	issues := cfg.Validate()
+	blocking := !cfg.HasAvailableSource()
 	if len(issues) == 0 {
 		fmt.Printf("  %s Semua konfigurasi valid\n", green("✓"))
 	} else {
 		for _, issue := range issues {
-			fmt.Printf("  %s %s\n", red("✗"), issue)
+			if blocking {
+				fmt.Printf("  %s %s\n", red("✗"), issue)
+			} else {
+				fmt.Printf("  %s %s\n", yellow("⚠"), issue)
+			}
+		}
+		if !blocking {
+			fmt.Printf("  %s Minimal satu sumber siap dipakai\n", green("✓"))
 		}
 	}
 
@@ -52,26 +61,54 @@ func runConfigValidate(cmd *cobra.Command, args []string) error {
 	fmt.Printf("  Timeout     : %s\n", cfg.Search.Timeout)
 	fmt.Printf("  Min score   : %.2f\n", cfg.Search.MinScore)
 	fmt.Printf("  Negara      : %s\n", cfg.Search.DefaultCountry)
-	fmt.Printf("  Google      : enabled=%v, max_results=%d\n",
-		cfg.Sources.Google.Enabled, cfg.Sources.Google.MaxResults)
-
-	if cfg.Sources.Google.APIKey != "" {
-		masked := cfg.Sources.Google.APIKey[:4] + "..." + cfg.Sources.Google.APIKey[len(cfg.Sources.Google.APIKey)-4:]
-		fmt.Printf("  API Key     : %s\n", masked)
+	fmt.Printf("  Serper      : enabled=%v, max_results=%d\n",
+		cfg.Sources.Serper.Enabled, cfg.Sources.Serper.MaxResults)
+	if cfg.Sources.Serper.APIKey != "" {
+		fmt.Printf("  Serper Key  : %s\n", maskKey(cfg.Sources.Serper.APIKey))
 	} else {
-		fmt.Printf("  API Key     : (belum diset)\n")
+		fmt.Printf("  Serper Key  : (belum diset)\n")
 	}
 
-	if cfg.Sources.Google.CX != "" {
-		fmt.Printf("  CX          : %s\n", cfg.Sources.Google.CX)
+	fmt.Printf("  Google      : enabled=%v, max_results=%d\n",
+		cfg.Sources.Google.Enabled, cfg.Sources.Google.MaxResults)
+	if cfg.Sources.Google.APIKey != "" {
+		fmt.Printf("  Google Key  : %s\n", maskKey(cfg.Sources.Google.APIKey))
 	} else {
-		fmt.Printf("  CX          : (belum diset)\n")
+		fmt.Printf("  Google Key  : (belum diset)\n")
+	}
+	if cfg.Sources.Google.CX != "" {
+		fmt.Printf("  Google CX   : %s\n", cfg.Sources.Google.CX)
+	} else {
+		fmt.Printf("  Google CX   : (belum diset)\n")
+	}
+
+	feedCount := len(cfg.Sources.RSS.Feeds)
+	if feedCount == 0 && cfg.Sources.RSS.Enabled {
+		feedCount = 6
+	}
+	fmt.Printf("  RSS         : enabled=%v, max_results=%d, feeds=%d\n",
+		cfg.Sources.RSS.Enabled, cfg.Sources.RSS.MaxResults, feedCount)
+	fmt.Printf("  DuckDuckGo  : enabled=%v, max_results=%d\n",
+		cfg.Sources.DuckDuckGo.Enabled, cfg.Sources.DuckDuckGo.MaxResults)
+	fmt.Printf("  LHKPN       : enabled=%v, max_results=%d, serper_fallback=%v\n",
+		cfg.Sources.LHKPN.Enabled, cfg.Sources.LHKPN.MaxResults, cfg.Sources.LHKPN.SerperFallback)
+	if cfg.Sources.LHKPN.RecaptchaToken != "" {
+		fmt.Printf("  LHKPN Token : %s\n", maskKey(cfg.Sources.LHKPN.RecaptchaToken))
+	} else {
+		fmt.Printf("  LHKPN Token : (opsional, untuk API langsung KPK)\n")
 	}
 
 	fmt.Println()
 
-	if len(issues) > 0 {
+	if blocking {
 		return fmt.Errorf("konfigurasi belum lengkap")
 	}
 	return nil
+}
+
+func maskKey(key string) string {
+	if len(key) <= 8 {
+		return "****"
+	}
+	return key[:4] + "..." + key[len(key)-4:]
 }

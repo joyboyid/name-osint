@@ -10,8 +10,18 @@ import (
 	"github.com/shiroe/osint/internal/config"
 	"github.com/shiroe/osint/internal/models"
 	"github.com/shiroe/osint/internal/sources"
+	"github.com/shiroe/osint/internal/sources/duckduckgo"
 	"github.com/shiroe/osint/internal/sources/google"
+	"github.com/shiroe/osint/internal/sources/lhkpn"
+	"github.com/shiroe/osint/internal/sources/rss"
+	"github.com/shiroe/osint/internal/sources/serper"
 )
+
+var softSources = map[string]bool{
+	"rss":        true,
+	"duckduckgo": true,
+	"lhkpn":      true,
+}
 
 type Orchestrator struct {
 	sources []sources.Source
@@ -22,8 +32,20 @@ type Orchestrator struct {
 func NewOrchestrator(cfg *config.Config) *Orchestrator {
 	var srcs []sources.Source
 
+	if cfg.Sources.Serper.Enabled {
+		srcs = append(srcs, serper.New(cfg.Sources.Serper))
+	}
 	if cfg.Sources.Google.Enabled {
 		srcs = append(srcs, google.New(cfg.Sources.Google))
+	}
+	if cfg.Sources.RSS.Enabled {
+		srcs = append(srcs, rss.New(cfg.Sources.RSS))
+	}
+	if cfg.Sources.DuckDuckGo.Enabled {
+		srcs = append(srcs, duckduckgo.New(cfg.Sources.DuckDuckGo))
+	}
+	if cfg.Sources.LHKPN.Enabled {
+		srcs = append(srcs, lhkpn.New(cfg.Sources.LHKPN, cfg.Sources.Serper))
 	}
 
 	return &Orchestrator{
@@ -67,6 +89,10 @@ func (o *Orchestrator) Search(ctx context.Context, query models.PersonQuery) (*m
 		g.Go(func() error {
 			results, err := src.Search(gctx, query)
 			if err != nil {
+				if softSources[src.Name()] {
+					ch <- sourceResult{name: src.Name(), results: nil}
+					return nil
+				}
 				return fmt.Errorf("%s: %w", src.Name(), err)
 			}
 			ch <- sourceResult{name: src.Name(), results: results}

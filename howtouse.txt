@@ -2,13 +2,15 @@
                     OSINT PEOPLE SEARCH TOOL - PANDUAN PENGGUNAAN
 ================================================================================
 
+Terakhir diperbarui: Juli 2026
+
+
 1. INSTALASI
 --------------------------------------------------------------------------------
 
   Persyaratan:
     - Go 1.22 atau lebih baru
-    - Google Custom Search API Key
-    - Google Custom Search Engine ID (CX)
+    - Serper API key (disarankan) ATAU tanpa API key (RSS + DuckDuckGo)
 
   Langkah instalasi:
 
@@ -17,177 +19,268 @@
     go build -o osint ./cmd/osint
 
 
-2. SETUP API KEYS
+2. SETUP KONFIGURASI
 --------------------------------------------------------------------------------
 
-  A. Dapatkan Google API Key & CX:
+  A. Serper.dev (disarankan):
 
-     1. Buka https://console.cloud.google.com/
-     2. Buat project baru
-     3. Aktifkan "Custom Search API"
-     4. Buat API Key di menu Credentials
-     5. Buka https://programmablesearchengine.google.com/
-     6. Buat search engine baru, pilih "Search the entire web"
-     7. Salin Search Engine ID (CX)
+     1. Daftar di https://serper.dev/signup
+     2. Salin API key
+     3. Set di .env:
+        SERPER_API_KEY=your-key-here
 
-  B. Set konfigurasi (pilih salah satu):
+  B. Tanpa API key:
 
-     Opsi 1 - Environment variable:
-       export GOOGLE_API_KEY="AIzaSy..."
-       export GOOGLE_CX="abc123..."
+     RSS media Indonesia dan DuckDuckGo aktif secara default.
+     Tool tetap bisa jalan, tapi hasil lebih terbatas (utama berita lokal).
+     Fitur KPK/LHKPN/statistik KPK tetap jalan tanpa API key.
+     Putusan MA butuh Serper sebagai fallback (API MA sering diblokir).
 
-     Opsi 2 - File .env:
-       cp .env.example .env
-       # Edit .env dan isi kedua nilai di atas
+  C. Google Custom Search (opsional):
 
-     Opsi 3 - File config.yaml:
-       cp config.example.yaml config.yaml
-       # Edit bagian sources.google.api_key dan sources.google.cx
+     Aktifkan di config.yaml (sources.google.enabled: true)
+     Set GOOGLE_API_KEY dan GOOGLE_CX di .env
 
-  C. Validasi konfigurasi:
+  D. LHKPN langsung KPK (opsional):
+
+     Set LHKPN_RECAPTCHA_TOKEN di .env jika punya token reCAPTCHA e-LHKPN.
+     Default: data LHKPN via Kawalharta (tanpa captcha).
+
+  E. Validasi konfigurasi:
 
      ./osint config validate
-
-     Output yang diharapkan:
-       ✓ Semua konfigurasi valid
+     ./osint sources
 
 
-3. PERINTAH UTAMA
+3. SUMBER DATA
 --------------------------------------------------------------------------------
 
-  A. PENCARIAN (search)
+  | Sumber        | API Key              | Fungsi                          |
+  |---------------|----------------------|---------------------------------|
+  | Serper        | SERPER_API_KEY       | Pencarian web umum              |
+  | RSS           | Tidak perlu          | Berita media Indonesia          |
+  | DuckDuckGo    | Tidak perlu          | Fallback pencarian web          |
+  | LHKPN KPK     | Tidak perlu          | Harta kekayaan pejabat          |
+  | KPK           | Tidak perlu*         | LHKPN + putusan MA + berita KPK |
+  | Putusan MA    | Serper (fallback)    | Vonis & nomor perkara MA        |
+  | Statistik KPK | Tidak perlu          | Dashboard agregat kpk.go.id     |
+  | Google CSE    | GOOGLE_API_KEY + CX  | Alternatif Serper               |
 
-     Sintaks:
-       ./osint search "NAMA" [opsi]
+  * KPK berita & putusan MA lebih baik dengan Serper API key.
 
-     Contoh dasar:
-       ./osint search "Budi Santoso"
+  Catatan KPK:
+    API KPK TIDAK ada di DAFTAR-API-LOKAL-INDONESIA (farizdotid).
+    Hanya permintaan di issue #29 — ditutup tanpa endpoint resmi.
+    Tool memakai sumber alternatif yang berfungsi:
+      - Kawalharta  -> data e-LHKPN KPK (harta pejabat)
+      - kpk.go.id   -> berita & kasus korupsi (via Serper/DDG)
+      - putusan3.mahkamahagung.go.id -> putusan MA (API + Serper fallback)
+      - kpk.go.id/statistik -> statistik agregat KPK
 
-     Dengan filter kota:
-       ./osint search "Budi Santoso" --city Jakarta
+  Feed RSS default:
+    - Kompas, Detik, CNN Indonesia, Tribun, Tempo, Antara
 
-     Dengan filter perusahaan:
-       ./osint search "Budi Santoso" --company "PT Telkom"
 
-     Kombinasi filter:
-       ./osint search "Budi Santoso" --city Jakarta --company "PT ABC"
+4. PERINTAH UTAMA
+--------------------------------------------------------------------------------
 
-     Filter negara (default: Indonesia):
-       ./osint search "John Smith" --country "United States"
+  A. PENCARIAN UMUM (search)
 
-     Output JSON:
-       ./osint search "Budi Santoso" --format json
+     ./osint search "Budi Santoso"
+     ./osint search "Budi Santoso" --city Jakarta
+     ./osint search "Budi Santoso" --company "PT Telkom"
+     ./osint search "Budi Santoso" --city Jakarta --company "PT ABC"
+     ./osint search "Budi Santoso" --format json
 
   B. DAFTAR SUMBER (sources)
 
      ./osint sources
 
-     Menampilkan sumber data yang tersedia dan status API key.
+  C. LHKPN LOOKUP (lhkpn)
 
-  C. VALIDASI KONFIGURASI (config validate)
+     Cari laporan harta kekayaan pejabat dari KPK:
+
+     ./osint lhkpn "Prabowo Subianto"
+     ./osint lhkpn "Anies Baswedan" --company "DKI Jakarta"
+     ./osint lhkpn "Nama Pejabat" --format json
+
+     Output: jabatan, lembaga, total harta, tanggal lapor, profil.
+     Sumber: Kawalharta (data resmi e-LHKPN KPK)
+
+  D. KPK LOOKUP (kpk) — investigasi lengkap
+
+     ./osint kpk "Prabowo Subianto"
+     ./osint kpk "Setya Novanto"
+     ./osint kpk "Budi Santoso" --company "Konawe"
+     ./osint kpk "Nama Tersangka" --format json
+
+     Tiga bagian output:
+       1. LHKPN       — harta kekayaan pejabat
+       2. Putusan MA  — vonis & nomor perkara
+       3. Berita KPK  — artikel & kasus di kpk.go.id
+
+  E. STATISTIK KPK (kpk-stats)
+
+     Data agregat KPK (bukan per orang):
+
+     ./osint kpk-stats
+     ./osint kpk-stats --format json
+
+     Output: highlight (mis. jumlah pelapor LHKPN) + link dashboard
+     (Penindakan, LHKPN, Gratifikasi, Pengaduan, SPDP).
+
+  F. PUTUSAN MA (putusan)
+
+     Cari putusan pengadilan terkait nama:
+
+     ./osint putusan "Setya Novanto"
+     ./osint putusan "Nama Tersangka" --format json
+
+     Output: judul, nomor perkara, pengadilan, ringkasan, link.
+     Sumber: putusan3.mahkamahagung.go.id (Serper fallback).
+
+  G. VALIDASI KONFIGURASI (config validate)
 
      ./osint config validate
 
-     Mengecek apakah API keys sudah benar dan konfigurasi valid.
 
-
-4. OPSI/FLAGS
+5. OPSI/FLAGS
 --------------------------------------------------------------------------------
 
-  Perintah: search
+  --city      Filter kota           Contoh: --city Jakarta
+  --company   Filter lembaga/perusahaan  Contoh: --company "KPK"
+  --country   Filter negara         Default: Indonesia
+  --format    Output format         table (default) atau json
 
-    --city      string    Filter berdasarkan kota
-                          Contoh: --city Jakarta
-
-    --company   string    Filter berdasarkan perusahaan
-                          Contoh: --company "PT Telkom"
-
-    --country   string    Filter berdasarkan negara
-                          Default: Indonesia
-                          Contoh: --country "Singapore"
-
-    --format    string    Format output: table (default) atau json
-                          Contoh: --format json
+  Berlaku untuk: search, lhkpn, kpk, kpk-stats, putusan
 
 
-5. MEMBACA HASIL
+6. MEMBACA HASIL
 --------------------------------------------------------------------------------
 
-  Output table menampilkan:
+  A. Pencarian umum (search):
+    #        Urutan berdasarkan skor relevansi
+    Judul    Judul halaman/artikel
+    Platform linkedin, news, github, web, dll.
+    Skor     Relevansi 0.00 - 1.00
+    Sumber   serper, rss-kompas, duckduckgo, dll.
 
-    #       : Urutan berdasarkan skor relevansi
-    Judul   : Judul halaman/profil yang ditemukan
-    Platform: Jenis platform (linkedin, news, github, web, dll.)
-    Skor    : Skor relevansi 0.00 - 1.00
-    Sumber  : Sumber data (google, dll.)
+    Skor relevansi:
+      0.70 - 1.00  Tinggi
+      0.40 - 0.69  Sedang
+      0.00 - 0.39  Rendah (low confidence)
 
-  Di bawah tabel:
-    - Total hasil dan waktu pencarian
-    - Peringatan "low confidence" jika ada hasil dengan skor rendah
-    - Daftar URL lengkap setiap hasil
+  B. LHKPN / KPK:
+    Nama, jabatan, lembaga, total harta, tanggal lapor, link profil.
 
-  Skor relevansi:
-    0.70 - 1.00  : Tinggi (nama cocok + filter cocok)
-    0.40 - 0.69  : Sedang (nama cocok, filter tidak cocok)
-    0.00 - 0.39  : Rendah (ditandai low confidence)
+  C. Putusan MA:
+    Judul putusan, nomor perkara (mis. 32 PK/Pid.Sus/2020), pengadilan,
+    ringkasan vonis, link sumber.
+
+  D. Statistik KPK:
+    Angka agregat + link ke dashboard statistik KPK per kategori.
 
 
-6. TIPS PENGGUNAAN
+7. TIPS PENGGUNAAN
 --------------------------------------------------------------------------------
 
-  - Gunakan filter --city dan --company untuk hasil lebih akurat
-  - Nama yang umum (misal "Budi Santoso") akan menghasilkan banyak hasil
-  - Google Custom Search gratis: 100 query per hari
-  - Gunakan --format json untuk integrasi dengan tool lain
-  - Jalankan "config validate" jika mendapat error API
+  Pencarian umum:
+    - Gunakan --city dan --company untuk hasil lebih akurat
+    - Serper: 2.500 query gratis
+    - RSS bagus untuk mention di berita Indonesia
+    - DuckDuckGo sebagai backup jika API limit habis
+
+  Investigasi pejabat / korupsi:
+    - Mulai dengan: ./osint kpk "Nama Lengkap"
+    - Nama umum? Tambah: --company "Nama Instansi"
+    - Cek statistik KPK: ./osint kpk-stats
+    - Putusan detail: ./osint putusan "Nama"
+    - Jejak media: ./osint search "Nama" --city Jakarta
+
+  JSON export:
+    ./osint kpk "Nama" --format json > hasil-kpk.json
 
 
-7. TROUBLESHOOTING
+8. TROUBLESHOOTING
 --------------------------------------------------------------------------------
 
-  Error: "GOOGLE_API_KEY belum diset"
-    -> Set environment variable atau buat file .env/config.yaml
+  Error: "tidak ada sumber pencarian aktif"
+    -> Aktifkan minimal satu sumber di config.yaml
 
-  Error: "google API error: Daily Limit Exceeded"
-    -> Kuota 100 query/hari habis, tunggu reset atau upgrade plan
+  Error: "serper API error"
+    -> Periksa SERPER_API_KEY di .env
 
-  Error: "google API error: Invalid API key"
-    -> Periksa API key di Google Cloud Console
+  LHKPN tidak ada hasil:
+    -> Nama mungkin bukan pejabat / belum lapor LHKPN
+    -> Coba --company untuk filter jika nama umum
 
-  Error: "Tidak ada hasil ditemukan"
-    -> Coba tanpa filter, atau gunakan nama yang lebih spesifik
-    -> Pastikan CX search engine sudah di-set "Search the entire web"
+  Putusan MA kosong / hanya berita:
+    -> API MA sering diblokir Cloudflare; pastikan Serper aktif
+    -> Hasil bisa berupa berita hukum yang mengutip putusan, bukan
+       selalu link putusan3.mahkamahagung.go.id langsung
+
+  KPK berita lambat:
+    -> Normal jika fallback DuckDuckGo; set Serper untuk lebih cepat
+
+  RSS tidak menghasilkan hasil:
+    -> Normal jika nama tidak muncul di berita terbaru
 
   Hasil terlalu banyak / tidak relevan:
     -> Tambahkan --city dan --company
-    -> Perhatikan hasil dengan skor tinggi (> 0.70)
-
-
-8. BATASAN
---------------------------------------------------------------------------------
-
-  - Hanya mencari data PUBLIK yang terindex di internet
-  - Tidak bisa akses data privat (DM, email pribadi, dll.)
-  - Akurasi bergantung pada keunikan nama
-  - Google CSE: maksimal 10 hasil per query
-  - Gratis: 100 request per hari
+    -> Perhatikan hasil dengan skor > 0.70
 
 
 9. CONTOH WORKFLOW
 --------------------------------------------------------------------------------
 
-  # Setup pertama kali
+  # Setup awal
   cp .env.example .env
-  nano .env                          # isi API keys
-  ./osint config validate            # pastikan valid
+  nano .env
+  ./osint config validate
+  ./osint sources
 
-  # Pencarian investigasi
-  ./osint search "Target Name" --city Jakarta --company "PT XYZ"
-
-  # Simpan hasil ke file
+  # OSINT umum — jejak digital
+  ./osint search "Target Name" --city Jakarta
   ./osint search "Target Name" --format json > hasil.json
 
-  # Cek status sumber
-  ./osint sources
+  # Investigasi pejabat
+  ./osint kpk "Prabowo Subianto"
+  ./osint lhkpn "Anies Baswedan" --company "DKI Jakarta"
+
+  # Investigasi tersangka / korupsi
+  ./osint kpk "Setya Novanto"
+  ./osint putusan "Setya Novanto" --format json > putusan.json
+
+  # Lihat statistik KPK secara umum
+  ./osint kpk-stats
+
+
+10. ROADMAP & STATUS FASE
+--------------------------------------------------------------------------------
+
+  [SELESAI] Fase 1 — Fondasi
+    - CLI framework (Cobra)
+    - Serper.dev + Google CSE
+    - Output card/table + JSON
+    - Scoring & deduplikasi
+
+  [SELESAI] Fase 2 — Sumber lokal & KPK
+    - RSS media Indonesia (6 feed)
+    - DuckDuckGo fallback
+    - LHKPN via Kawalharta (e-LHKPN KPK)
+    - Modul KPK (lhkpn + berita kasus)
+    - Statistik KPK (kpk-stats)
+    - Putusan Mahkamah Agung (putusan MA)
+
+  [BELUM] Fase 3 — Pencarian mendalam
+    - SearXNG integration
+    - Maigret (username enumeration)
+
+  [BELUM] Fase 4 — Export & enrichment
+    - Export CSV
+    - Hunter.io (email enrichment)
+
+  => Saat ini: FASE 2 SELESAI (+ ekstensi KPK/MA)
+  => Berikutnya: Fase 3 (SearXNG + Maigret)
 
 ================================================================================

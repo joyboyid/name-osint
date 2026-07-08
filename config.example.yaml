@@ -1,11 +1,42 @@
 sources:
-  google:
+  serper:
     enabled: true
+    api_key: ""          # atau set via env SERPER_API_KEY
+    max_results: 10
+
+  google:
+    enabled: false
     api_key: ""          # atau set via env GOOGLE_API_KEY
     cx: ""               # atau set via env GOOGLE_CX
     max_results: 10
 
+  rss:
+    enabled: true
+    max_results: 10
+    feeds: []            # kosong = pakai default (kompas, detik, cnn, dll.)
+
+  duckduckgo:
+    enabled: true
+    max_results: 10
+
+  lhkpn:
+    enabled: true
+    max_results: 10
+    serper_fallback: false  # deprecated, data via Kawalharta API
+    recaptcha_token: ""     # opsional, API langsung KPK (butuh captcha)
+
+  kpk:
+    enabled: true
+    max_results: 10
+    lhkpn: true             # cek harta kekayaan via Kawalharta (e-LHKPN KPK)
+    berita: true            # cari berita/kasus di kpk.go.id
+    putusan: true           # cari putusan MA terkait nama
+
+  putusan_ma:
+    enabled: true
+    max_results: 10
+
 search:
-  timeout: 30s
+  timeout: 45s
   min_score: 0.3
   default_country: Indonesia

@@ -47,6 +47,13 @@ func (s *Scorer) Score(query models.PersonQuery, results []models.Result) []mode
 		}
 
 		switch r.Platform {
+		case "lhkpn":
+			r.Score += 0.20
+			r.MatchedOn = append(r.MatchedOn, "lhkpn")
+			if r.LHKPN != nil && r.LHKPN.TotalWealth != "" {
+				r.Score += 0.10
+				r.MatchedOn = append(r.MatchedOn, "wealth")
+			}
 		case "linkedin", "github", "gitlab":
 			r.Score += 0.10
 		case "news":

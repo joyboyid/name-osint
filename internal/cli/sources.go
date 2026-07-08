@@ -8,6 +8,8 @@ import (
 
 	"github.com/shiroe/osint/internal/config"
 	"github.com/shiroe/osint/internal/search"
+	"github.com/shiroe/osint/internal/sources/kpk"
+	"github.com/shiroe/osint/internal/sources/putusanma"
 )
 
 var sourcesCmd = &cobra.Command{
@@ -27,7 +29,10 @@ func runSources(cmd *cobra.Command, args []string) error {
 	}
 
 	orch := search.NewOrchestrator(cfg)
-	infos := orch.Sources()
+	infos := append(orch.Sources(),
+		kpk.New(cfg.Sources.KPK, cfg.Sources.LHKPN, cfg.Sources.PutusanMA, cfg.Sources.Serper).Info(),
+		putusanma.New(cfg.Sources.PutusanMA, cfg.Sources.Serper).Info(),
+	)
 
 	green := color.New(color.FgGreen).SprintFunc()
 	red := color.New(color.FgRed).SprintFunc()

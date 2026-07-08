@@ -12,6 +12,7 @@ type Result struct {
 	Score       float64
 	MatchedOn   []string
 	LowConf     bool
+	LHKPN       *LHKPNInfo
 }
 
 type SearchReport struct {

@@ -43,11 +43,11 @@ func runSearch(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("load config: %w", err)
 	}
 
-	if issues := cfg.Validate(); len(issues) > 0 {
-		for _, issue := range issues {
+	if !cfg.HasAvailableSource() {
+		for _, issue := range cfg.Validate() {
 			fmt.Printf("⚠  %s\n", issue)
 		}
-		return fmt.Errorf("konfigurasi belum lengkap, jalankan: osint config validate")
+		return fmt.Errorf("tidak ada sumber pencarian aktif, jalankan: osint config validate")
 	}
 
 	country := searchCountry

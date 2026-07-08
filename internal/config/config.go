@@ -15,7 +15,13 @@ type Config struct {
 }
 
 type SourcesConfig struct {
-	Google GoogleConfig `mapstructure:"google"`
+	Google     GoogleConfig     `mapstructure:"google"`
+	Serper     SerperConfig     `mapstructure:"serper"`
+	RSS        RSSConfig        `mapstructure:"rss"`
+	DuckDuckGo DuckDuckGoConfig `mapstructure:"duckduckgo"`
+	LHKPN      LHKPNConfig      `mapstructure:"lhkpn"`
+	KPK        KPKConfig        `mapstructure:"kpk"`
+	PutusanMA  PutusanMAConfig  `mapstructure:"putusan_ma"`
 }
 
 type GoogleConfig struct {
@@ -23,6 +29,49 @@ type GoogleConfig struct {
 	APIKey     string `mapstructure:"api_key"`
 	CX         string `mapstructure:"cx"`
 	MaxResults int    `mapstructure:"max_results"`
+}
+
+type SerperConfig struct {
+	Enabled    bool   `mapstructure:"enabled"`
+	APIKey     string `mapstructure:"api_key"`
+	MaxResults int    `mapstructure:"max_results"`
+}
+
+type RSSFeed struct {
+	Name string `mapstructure:"name"`
+	URL  string `mapstructure:"url"`
+}
+
+type RSSConfig struct {
+	Enabled    bool      `mapstructure:"enabled"`
+	Feeds      []RSSFeed `mapstructure:"feeds"`
+	MaxResults int       `mapstructure:"max_results"`
+}
+
+type DuckDuckGoConfig struct {
+	Enabled    bool `mapstructure:"enabled"`
+	MaxResults int  `mapstructure:"max_results"`
+}
+
+type LHKPNConfig struct {
+	Enabled          bool   `mapstructure:"enabled"`
+	MaxResults       int    `mapstructure:"max_results"`
+	RecaptchaToken   string `mapstructure:"recaptcha_token"`
+	SerperFallback   bool   `mapstructure:"serper_fallback"`
+}
+
+type KPKConfig struct {
+	Enabled    bool `mapstructure:"enabled"`
+	MaxResults int  `mapstructure:"max_results"`
+	LHKPN      bool `mapstructure:"lhkpn"`
+	Berita     bool `mapstructure:"berita"`
+	Putusan    bool `mapstructure:"putusan"`
+	Statistik  bool `mapstructure:"statistik"`
+}
+
+type PutusanMAConfig struct {
+	Enabled    bool `mapstructure:"enabled"`
+	MaxResults int  `mapstructure:"max_results"`
 }
 
 type SearchConfig struct {
@@ -37,9 +86,26 @@ func Load() (*Config, error) {
 	viper.AddConfigPath(".")
 	viper.AddConfigPath("$HOME/.osint")
 
-	viper.SetDefault("sources.google.enabled", true)
+	viper.SetDefault("sources.google.enabled", false)
 	viper.SetDefault("sources.google.max_results", 10)
-	viper.SetDefault("search.timeout", "30s")
+	viper.SetDefault("sources.serper.enabled", true)
+	viper.SetDefault("sources.serper.max_results", 10)
+	viper.SetDefault("sources.rss.enabled", true)
+	viper.SetDefault("sources.rss.max_results", 10)
+	viper.SetDefault("sources.duckduckgo.enabled", true)
+	viper.SetDefault("sources.duckduckgo.max_results", 10)
+	viper.SetDefault("sources.lhkpn.enabled", true)
+	viper.SetDefault("sources.lhkpn.max_results", 10)
+	viper.SetDefault("sources.lhkpn.serper_fallback", true)
+	viper.SetDefault("sources.kpk.enabled", true)
+	viper.SetDefault("sources.kpk.max_results", 10)
+	viper.SetDefault("sources.kpk.lhkpn", true)
+	viper.SetDefault("sources.kpk.berita", true)
+	viper.SetDefault("sources.kpk.putusan", true)
+	viper.SetDefault("sources.kpk.statistik", false)
+	viper.SetDefault("sources.putusan_ma.enabled", true)
+	viper.SetDefault("sources.putusan_ma.max_results", 10)
+	viper.SetDefault("search.timeout", "45s")
 	viper.SetDefault("search.min_score", 0.3)
 	viper.SetDefault("search.default_country", "Indonesia")
 
@@ -47,6 +113,8 @@ func Load() (*Config, error) {
 	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	viper.BindEnv("sources.google.api_key", "GOOGLE_API_KEY")
 	viper.BindEnv("sources.google.cx", "GOOGLE_CX")
+	viper.BindEnv("sources.serper.api_key", "SERPER_API_KEY")
+	viper.BindEnv("sources.lhkpn.recaptcha_token", "LHKPN_RECAPTCHA_TOKEN")
 
 	if err := viper.ReadInConfig(); err != nil {
 		if _, ok := err.(viper.ConfigFileNotFoundError); !ok {
@@ -61,6 +129,12 @@ func Load() (*Config, error) {
 	}
 	if cx := os.Getenv("GOOGLE_CX"); cx != "" {
 		viper.Set("sources.google.cx", cx)
+	}
+	if key := os.Getenv("SERPER_API_KEY"); key != "" {
+		viper.Set("sources.serper.api_key", key)
+	}
+	if token := os.Getenv("LHKPN_RECAPTCHA_TOKEN"); token != "" {
+		viper.Set("sources.lhkpn.recaptcha_token", token)
 	}
 
 	var cfg Config
@@ -79,6 +153,24 @@ func Load() (*Config, error) {
 	}
 	if cfg.Sources.Google.MaxResults == 0 {
 		cfg.Sources.Google.MaxResults = 10
+	}
+	if cfg.Sources.Serper.MaxResults == 0 {
+		cfg.Sources.Serper.MaxResults = 10
+	}
+	if cfg.Sources.RSS.MaxResults == 0 {
+		cfg.Sources.RSS.MaxResults = 10
+	}
+	if cfg.Sources.DuckDuckGo.MaxResults == 0 {
+		cfg.Sources.DuckDuckGo.MaxResults = 10
+	}
+	if cfg.Sources.LHKPN.MaxResults == 0 {
+		cfg.Sources.LHKPN.MaxResults = 10
+	}
+	if cfg.Sources.KPK.MaxResults == 0 {
+		cfg.Sources.KPK.MaxResults = 10
+	}
+	if cfg.Sources.PutusanMA.MaxResults == 0 {
+		cfg.Sources.PutusanMA.MaxResults = 10
 	}
 
 	return &cfg, nil
@@ -109,14 +201,41 @@ func loadDotEnv() {
 func (c *Config) Validate() []string {
 	var issues []string
 
-	if c.Sources.Google.Enabled {
-		if c.Sources.Google.APIKey == "" {
-			issues = append(issues, "google: GOOGLE_API_KEY belum diset")
-		}
-		if c.Sources.Google.CX == "" {
-			issues = append(issues, "google: GOOGLE_CX belum diset")
-		}
+	if c.Sources.Serper.Enabled && c.Sources.Serper.APIKey == "" {
+		issues = append(issues, "serper: SERPER_API_KEY belum diset (sumber ini dilewati)")
+	}
+	if c.Sources.Google.Enabled && (c.Sources.Google.APIKey == "" || c.Sources.Google.CX == "") {
+		issues = append(issues, "google: API key/CX belum lengkap (sumber ini dilewati)")
+	}
+
+	if !c.HasAvailableSource() {
+		issues = append(issues, "tidak ada sumber pencarian yang aktif — aktifkan minimal satu sumber")
 	}
 
 	return issues
+}
+
+func (c *Config) HasAvailableSource() bool {
+	if c.Sources.Serper.Enabled && c.Sources.Serper.APIKey != "" {
+		return true
+	}
+	if c.Sources.Google.Enabled && c.Sources.Google.APIKey != "" && c.Sources.Google.CX != "" {
+		return true
+	}
+	if c.Sources.RSS.Enabled {
+		return true
+	}
+	if c.Sources.DuckDuckGo.Enabled {
+		return true
+	}
+	if c.Sources.LHKPN.Enabled {
+		return true
+	}
+	if c.Sources.KPK.Enabled {
+		return true
+	}
+	if c.Sources.PutusanMA.Enabled {
+		return true
+	}
+	return false
 }

@@ -9,9 +9,13 @@ import (
 )
 
 func PrintJSON(report *models.SearchReport) error {
+	return PrintJSONAny(report)
+}
+
+func PrintJSONAny(v any) error {
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
-	if err := enc.Encode(report); err != nil {
+	if err := enc.Encode(v); err != nil {
 		return fmt.Errorf("encode json: %w", err)
 	}
 	return nil

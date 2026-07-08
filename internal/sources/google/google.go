@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"strings"
 	"time"
 
 	"github.com/shiroe/osint/internal/config"
 	"github.com/shiroe/osint/internal/models"
+	"github.com/shiroe/osint/internal/sources/platform"
 )
 
 type Source struct {
@@ -67,7 +67,7 @@ func (s *Source) Search(ctx context.Context, query models.PersonQuery) ([]models
 			URL:      item.Link,
 			Snippet:  item.Snippet,
 			Source:   s.Name(),
-			Platform: detectPlatform(item.Link),
+			Platform: platform.Detect(item.Link),
 		})
 	}
 	return out, nil
@@ -139,32 +139,6 @@ func (s *Source) fetch(ctx context.Context, q string) ([]apiItem, error) {
 	}
 
 	return data.Items, nil
-}
-
-func detectPlatform(link string) string {
-	link = strings.ToLower(link)
-	platforms := map[string]string{
-		"linkedin.com":  "linkedin",
-		"twitter.com":   "twitter",
-		"x.com":         "twitter",
-		"facebook.com":  "facebook",
-		"instagram.com": "instagram",
-		"github.com":    "github",
-		"gitlab.com":    "gitlab",
-		"medium.com":    "blog",
-		"kompas.com":    "news",
-		"detik.com":     "news",
-		"tribunnews":    "news",
-		"tempo.co":      "news",
-		"cnbcindonesia": "news",
-		"antaranews":    "news",
-	}
-	for domain, platform := range platforms {
-		if strings.Contains(link, domain) {
-			return platform
-		}
-	}
-	return "web"
 }
 
 func min(a, b int) int {
